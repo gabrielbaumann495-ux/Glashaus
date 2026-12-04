@@ -913,7 +913,7 @@ function levelBlock(u){const r=RAT[u];
  if(isCoach)h+=`<div class="lvbox"><label class="hint" for="vLv">Level manuell setzen</label><input id="vLv" type="number" min="0" max="7" step="0.05" value="${r?r.level.toFixed(2):''}" placeholder="3.50"><button class="btn line sm" data-setlv="${esc(u)}">Speichern</button></div>`;
  return h}
 function lastMatches(u){
- const l=allMatches().filter(m=>m.status!=='cancelled'&&m.score&&isPast(m)).map(m=>({m,L:lineup(m.key)})).filter(x=>x.L.A.length===2&&x.L.B.length===2&&[...x.L.A,...x.L.B].some(y=>y.u===u)).sort((a,b)=>(b.m.date+b.m.start).localeCompare(a.m.date+a.m.start)).slice(0,5);
+ const l=allMatches().filter(m=>m.status!=='cancelled'&&m.score&&m.date<=today).map(m=>({m,L:lineup(m.key)})).filter(x=>x.L.A.length===2&&x.L.B.length===2&&[...x.L.A,...x.L.B].some(y=>y.u===u)).sort((a,b)=>(b.m.date+b.m.start).localeCompare(a.m.date+a.m.start)).slice(0,5);
  if(!l.length)return '';
  return `<div class="lastm"><h3>Letzte Matches</h3>${l.map(({m,L})=>{const t=L.A.some(y=>y.u===u)?'A':'B',my=t==='A'?L.A:L.B,op=t==='A'?L.B:L.A,r=parseScore(m.score),win=r.winner===t,sets=r.sets.map(s=>t==='A'?s.join(':'):s[1]+':'+s[0]).join(' ');
   return `<div class="lmrow"><div class="dd">${dm(pd(m.date))}</div><div><b>mit ${esc(my.filter(y=>y.u!==u).map(y=>nm(y.u)).join(', ')||'?')}</b><small>gegen ${esc(op.map(y=>nm(y.u)).join(' und '))}</small></div><div class="lmres"><span class="pill ${win?'ok':r.winner?'red':'mute'}">${win?'Sieg':r.winner?'Niederlage':'Unentschieden'}</span><b>${esc(sets)}</b></div></div>`}).join('')}</div>`}
