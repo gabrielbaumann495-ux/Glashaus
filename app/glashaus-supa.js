@@ -146,12 +146,23 @@
         if (p.eventType === 'DELETE') st.rows.delete(p.old && p.old.id); else st.rows.set(p.new.id, p.new.data);
         emit(st);
       }).subscribe();
-    sb.from('docs').select('id,data').eq('coll', coll).then(({ data, error }) => {
-      if (error) { st.error = mapErr(error); st.ls.forEach(l => l.err && l.err(st.error)); return; }
-      (data || []).forEach(r => st.rows.set(r.id, r.data)); st.loaded = true; emit(st);
-    });
+    load(st, coll);
     return st;
   }
+  function load(st, coll) {
+    return sb.from('docs').select('id,data').eq('coll', coll).then(({ data, error }) => {
+      if (error) { if (!st.loaded) { st.error = mapErr(error); st.ls.forEach(l => l.err && l.err(st.error)); } return; }
+      const sig = JSON.stringify(data || []);
+      if (st.loaded && sig === st.sig) return;
+      st.sig = sig; st.rows = new Map((data || []).map(r => [r.id, r.data])); st.loaded = true; emit(st);
+    });
+  }
+  // Live-Updates gehen verloren, wenn das Handy die App in den Hintergrund legt oder die Verbindung kurz weg ist.
+  // Darum beim Zurückkommen und alle 20 Sekunden neu laden; geändert wird nur, was wirklich anders ist.
+  const reloadAll = () => { if (document.visibilityState === 'visible') for (const [c, st] of Object.entries(stores)) load(st, c); };
+  document.addEventListener('visibilitychange', reloadAll);
+  addEventListener('online', reloadAll);
+  setInterval(reloadAll, 20000);
   function emit(st) { if (st.loaded) st.ls.forEach(l => l.fire()); }
   const getPath = (o, f) => f.split('.').reduce((v, k) => (v == null ? v : v[k]), o);
   function snapOf(st, q) {
