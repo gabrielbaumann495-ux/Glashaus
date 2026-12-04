@@ -22,7 +22,7 @@
 [hidden]{display:none!important}
 html{overflow-x:clip}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
-.wrap{max-width:760px;margin:0 auto;padding:0 max(5vw,16px) 130px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(5vw,16px) calc(90px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ball);outline-offset:3px}
 header{display:flex;align-items:center;gap:12px;padding:18px 0 8px}
@@ -167,7 +167,7 @@ header{display:flex;align-items:center;gap:12px;padding:18px 0 8px}
 .compose textarea{flex:1;resize:none;min-height:48px;max-height:120px;border-radius:14px;border:0;background:var(--s1);padding:12px 16px;font-size:16px}
 
 /* Tab-Leiste unten */
-.tabbar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:2px;padding:5px;border-radius:18px;background:#1a1d23e6;backdrop-filter:blur(14px);box-shadow:0 12px 40px #000a,inset 0 0 0 1px #ffffff12;z-index:10;width:min(500px,calc(100% - 24px))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:2px;padding:5px max(5px,calc((100% - 500px)/2)) calc(5px + env(safe-area-inset-bottom));background:var(--s2);border-top:1px solid var(--line);z-index:10}
 .tab{flex:1;min-height:46px;padding:0 2px;border:0;border-radius:14px;background:transparent;color:var(--mute);font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 .tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
 .tab{position:relative}.tab .n{position:absolute;top:3px;right:3px;min-width:17px;padding:0 4px;border-radius:9px;background:var(--ball);color:var(--ballink);font-size:10px;line-height:17px}
@@ -206,7 +206,7 @@ img.av{object-fit:cover;background:var(--s2)}
 .days{display:flex;flex-wrap:wrap;gap:6px}
 .days button{width:44px;min-height:42px;border-radius:12px;border:0;background:var(--s2);color:var(--ink);font-weight:700;cursor:pointer}
 .days button[aria-pressed=true]{background:var(--ball);color:var(--ballink)}
-.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,10px);background:var(--ink);color:var(--bg);font-weight:700;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--ink);color:var(--bg);font-weight:700;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 footer{color:var(--mute);font-size:13px;margin-top:28px}
 .trow{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
