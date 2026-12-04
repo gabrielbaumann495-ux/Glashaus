@@ -286,6 +286,13 @@ a.btn{text-decoration:none}
 .lvl{display:grid;justify-items:end;gap:4px}
 .lvl b{font:900 22px/1 var(--disp);color:var(--ball);font-variant-numeric:tabular-nums}
 .lvl i{width:44px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--ball) var(--r),var(--s3) var(--r))}
+.mystrip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px calc(-1*max(5vw,16px)) 0;padding:2px max(5vw,16px) 8px;scrollbar-width:none}
+.mystrip::-webkit-scrollbar{display:none}
+.mycard{flex:0 0 min(250px,75%);scroll-snap-align:start;background:var(--s1);border-radius:16px;padding:14px;display:grid;gap:4px;align-content:start;justify-items:start}
+.mycard .d{font:800 22px/1.1 var(--disp)}
+.mycard small{color:var(--mute);font-size:13px}
+.mycard .btn{margin-top:6px}
+.sysm{align-self:center;color:var(--mute);font-size:13px;text-align:center}
 .citems{display:grid;gap:6px;margin-top:10px}
 .citem{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:0;background:var(--s1);color:var(--ink);text-align:left;cursor:pointer}
 .citem:hover{background:var(--s2)}
@@ -352,6 +359,7 @@ a.btn{text-decoration:none}
 
 <section id="viewT">
   <div id="ctaT"></div>
+  <div id="mine"></div>
   <div id="hero" aria-live="polite"><div class="hero"><div class="when">Lädt …</div></div></div>
   <div id="list"></div>
   <footer id="foot"></footer>
@@ -361,11 +369,10 @@ a.btn{text-decoration:none}
 <section id="viewM" hidden>
 <div id="subMatches">
   <div class="sec" >Matches <small id="mCount"></small><span class="sp"></span><button class="btn sm" id="newMatch">Match erstellen</button></div>
-  <p class="hint">Erstelle ein Doppel, die anderen tragen sich auf einer Seite des Netzes ein. Nach dem Spiel trägt der Organisator das Resultat ein.</p>
-  <div id="mResInfo"></div>
   <div class="sec" style="font-size:18px">Americano <small>Runden mit wechselnden Partnern</small><span class="sp"></span><button class="btn line sm" id="newAmer">Americano starten</button></div>
   <div id="amList"></div>
   <div id="mList"></div>
+  <div id="mResInfo" style="margin-top:24px"></div>
 </div>
 </section>
 
@@ -421,8 +428,9 @@ a.btn{text-decoration:none}
    <select id="cNew" class="cnew" aria-label="Privat schreiben"></select>
    <div id="cItems" class="citems"></div></div>
   <div id="cThread" hidden>
-   <div class="sec" style="margin-top:14px"><button class="btn dim sm" id="cBack" aria-label="Zurück zur Übersicht">&lsaquo;</button><span id="cTitle"></span></div>
+   <div class="sec" style="margin-top:14px"><button class="btn dim sm" id="cBack" aria-label="Zurück zur Übersicht">&lsaquo;</button><span id="cTitle"></span><span class="sp"></span><button class="btn line sm" id="cHide">Chat löschen</button><button class="btn line sm" id="cLeave">Austreten</button></div>
    <p class="hint" id="cHint"></p>
+   <select id="cInv" class="cnew" aria-label="Wieder einladen" hidden></select>
    <div class="chat"><div class="msgs" id="msgs"></div>
    <form class="compose" id="compose"><textarea id="msg" rows="1" placeholder="Nachricht schreiben" aria-label="Nachricht"></textarea><button class="btn" id="send">Senden</button></form></div>
   </div>
@@ -432,7 +440,7 @@ a.btn{text-decoration:none}
 <nav class="tabbar" role="tablist">
   <button class="tab" role="tab" id="tabT" data-v="T" aria-selected="true">Training</button>
   <button class="tab" role="tab" id="tabM" data-v="M" aria-selected="false">Matches<span class="n" id="unM" hidden></span></button>
-  <button class="tab" role="tab" id="tabL" data-v="L" aria-selected="false">Clubs</button>
+  <button class="tab" role="tab" id="tabL" data-v="L" aria-selected="false" hidden>Clubs</button>
   <button class="tab" role="tab" id="tabU" data-v="U" aria-selected="false">Turniere</button>
   <button class="tab" role="tab" id="tabP" data-v="P" aria-selected="false">Spieler</button>
   <button class="tab" role="tab" id="tabC" data-v="C" aria-selected="false">Chat<span class="n" id="unread" hidden></span></button>
@@ -757,6 +765,19 @@ function renderList(){
 
  $('list').innerHTML=h;
 }
+// Eigene Termine: Trainings mit Zusage, Matches als Spieler oder Organisator, gespielte Matches ohne Resultat zuerst
+function renderMine(){if(!uid){$('mine').innerHTML='';return}
+ const cut=ymd(new Date(Date.now()-14*864e5)),items=[];
+ for(const s of upcoming())if(s.status!=='cancelled'&&attendees(s.id).ins.some(x=>x.u===uid))items.push({k:'1'+s.date+s.start,s});
+ for(const m of allMatches()){if(m.status==='cancelled'||m.date<cut||!inMatch(m))continue;
+  const pend=!m.score&&(m.date<today||(m.date===today&&Date.now()>matchTime(m)+(+m.dur||90)*6e4));
+  if(pend||m.date>=today)items.push({k:(pend?'0':'1')+m.date+m.start,m,pend})}
+ items.sort((a,b)=>a.k.localeCompare(b.k));
+ const day=d=>(ymd(d)===today?'Heute':WD[d.getDay()])+' '+dm(d);
+ const card=x=>{if(x.s){const s=x.s;return `<div class="mycard"><span class="pill sky">Training</span><b class="d">${day(pd(s.date))}</b><span>${esc(s.start)} bis ${esc(s.end)}</span><small>${esc(s.place||'')}</small></div>`}
+  const m=x.m,L=lineup(m.key),n=L.A.length+L.B.length;
+  return `<div class="mycard"><span class="pill ${x.pend?'amber':'ok'}">${x.pend?'Resultat offen':'Match'}</span><b class="d">${day(pd(m.date))}</b><span>${esc(m.start)} bis ${esc(addMin(m.start,m.dur||90))}</span><small>${esc([m.place,n+' von 4 Spielern'].filter(Boolean).join(', '))}</small>${x.pend?(m.host===uid?`<button class="btn sm" data-mres="${esc(m.id)}">Resultat eintragen</button>`:`<small>${esc(pname(m.host))} trägt das Resultat ein.</small>`):`<button class="btn line sm" data-goto="M">Zum Match</button>`}</div>`};
+ $('mine').innerHTML=`<div class="sec" style="font-size:18px;margin-top:14px">Deine Termine</div>`+(items.length?`<div class="mystrip">${items.map(card).join('')}</div>`:'<p class="hint">Du bist für kein Training und kein Match eingetragen.</p>')}
 function renderCta(){
  $('ctaT').innerHTML=(uid&&canWrite&&!profiles[uid])?`<div class="cta">${av(uid)}<p><b>Leg dein Spielerprofil an</b>Wähle deinen Avatar und sag, auf welcher Seite du spielst. So findest du Partner für Matches.</p><button class="btn sm" data-prof="edit">Profil anlegen</button></div>`:(uid&&canWrite&&!(profiles[uid].quiz&&profiles[uid].quiz.a))?`<div class="cta">${av(uid)}<p><b>Lass dich einstufen</b>Sechs kurze Fragen zu deiner Erfahrung ergeben dein Start-Level. Danach passt es sich nach jedem gewerteten Match an.</p><button class="btn sm" data-quiz="1">Einstufung starten</button></div>`:'';
  const mb=$('meBtn');mb.hidden=!uid;if(uid)mb.innerHTML=av(uid)+`<span>${esc(profiles[uid]?pname(uid):'Profil')}</span>`;
@@ -913,7 +934,12 @@ $('pform').addEventListener('submit',async e=>{e.preventDefault();if(!db||!uid)r
  $('pSave').disabled=false});
 
 /* ---------- Chat: Gruppe, Match-Chats, Privat ---------- */
-let mchat=[],dms=[],thread=null,seenTh={};
+let mchat=[],dms=[],thread=null,seenTh={},hideTh={},leftTh={};
+// shortcut: gelöschte Chats merkt sich nur dieses Gerät, für alle Geräte bräuchte es eine eigene Tabelle
+const saveTh=()=>{ls.set('padel-hide-th',JSON.stringify(hideTh));ls.set('padel-left-th',JSON.stringify(leftTh))};
+// Austritt und Wiedereinladung stehen als Nachricht im Chat. Die lokale Kopie hält den Austritt, wenn die Nachricht aus den geladenen fällt.
+function leftAt(th,u){let left=u===uid?+leftTh[thId(th)]||0:0,inv=0;for(const m of threadMsgs(th)){if(m.u===u&&m.left)left=Math.max(left,+m.t||0);if(m.inv===u)inv=Math.max(inv,+m.t||0)}return left>inv?left:0}
+const visMsgs=th=>{const h=+hideTh[thId(th)]||0;return threadMsgs(th).filter(m=>+m.t>h)};
 const pairKey=(a,b)=>[a,b].sort().join('|');
 const thId=th=>th.type==='g'?'g':th.type==='m'?'m:'+th.id:'d:'+th.id;
 function matchByKey(k){return allMatches().find(m=>m.key===k)}
@@ -925,8 +951,9 @@ function myThreads(){
  for(const m of allMatches().filter(m=>m.date>=cut&&m.status!=='cancelled'&&inMatch(m)).sort((a,b)=>a.date.localeCompare(b.date)))list.push({type:'m',id:m.key,title:`Match ${WD[pd(m.date).getDay()]} ${dm(pd(m.date))} ${m.start}`,sub:m.court?'Court '+m.court:'Nur Spieler dieses Matches'});
  const others=new Set();for(const x of dms){const [a,b]=x.p.split('|');if(a===uid)others.add(b);else if(b===uid)others.add(a)}
  for(const o of others)list.push({type:'d',id:o,title:pname(o),sub:'Privat'});
- for(const th of list){const ms=threadMsgs(th);th.last=ms.length?+ms[ms.length-1].t:0;th.unread=ms.filter(x=>+x.t>(seenTh[thId(th)]||0)&&x.u!==uid).length}
- return list.sort((a,b)=>(a.type==='g'?-1:b.type==='g'?1:b.last-a.last))}
+ for(const th of list){const ms=threadMsgs(th),id=thId(th);th.last=ms.length?+ms[ms.length-1].t:0;th.unread=visMsgs(th).filter(x=>+x.t>(seenTh[id]||0)&&x.u!==uid).length;
+  if(th.type!=='d'){const l=leftAt(th,uid);if(l&&!leftTh[id]){leftTh[id]=l;saveTh()}else if(!l&&leftTh[id]){delete leftTh[id];saveTh()}th.out=!!l}}
+ return list.filter(th=>!th.out&&!(hideTh[thId(th)]&&th.last<=hideTh[thId(th)])).sort((a,b)=>(a.type==='g'?-1:b.type==='g'?1:b.last-a.last))}
 function openThread(th){thread=th;if(view!=='C')setView('C');renderChat();$('msgs').scrollTop=1e9;$('msg').focus()}
 function renderChat(){
  const ths=uid?myThreads():[{type:'g',title:'Gruppenchat',sub:'',unread:0}];
@@ -940,8 +967,11 @@ function renderChat(){
   return}
  $('cTitle').textContent=thread.type==='d'?pname(thread.id):thread.title;
  $('cHint').textContent=thread.type==='d'?'Nur ihr zwei seht diese Nachrichten in der App. Sie sind nicht verschlüsselt.':thread.type==='m'?'Nur Spieler und Organisator dieses Matches sehen diesen Chat in der App.':'Alle aus der Gruppe lesen mit.';
- const el=$('msgs'),ms=threadMsgs(thread),atBottom=el.scrollHeight-el.scrollTop-el.clientHeight<60;
- el.innerHTML=ms.length?ms.map(m=>{const t=new Date(+m.t||0),me=m.u===uid;
+ $('cLeave').hidden=thread.type==='d';$('cLeave').dataset.c='';$('cLeave').textContent='Austreten';
+ const pool=thread.type==='g'?allPlayers():thread.type==='m'?(()=>{const m=matchByKey(thread.id);if(!m)return [];const L=lineup(m.key);return [m.host,...[...L.A,...L.B,...L.wait].map(x=>x.u)]})():[];
+ const outs=[...new Set(pool)].filter(u=>u!==uid&&leftAt(thread,u));$('cInv').hidden=!outs.length;$('cInv').innerHTML='<option value="">Wieder einladen …</option>'+outs.map(u=>`<option value="${esc(u)}">${esc(pname(u))}</option>`).join('');
+ const el=$('msgs'),ms=visMsgs(thread),atBottom=el.scrollHeight-el.scrollTop-el.clientHeight<60;
+ el.innerHTML=ms.length?ms.map(m=>{if(m.left||m.inv)return `<div class="sysm">${esc(m.text)}</div>`;const t=new Date(+m.t||0),me=m.u===uid;
   return `<div class="m ${me?'mine':''} ${m.coach?'coach':''}">${av(m.u)}<div><div class="meta">${esc(me?'Du':pname(m.u))}${m.coach?' <b>Coach</b>':''}, ${t.getDate()}.${t.getMonth()+1}. ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}</div><div class="bub">${esc(m.text)}</div>${me||(isCoach&&thread.type==='g')?`<button class="del" data-del="${esc(m.id)}">Löschen</button>`:''}</div></div>`}).join(''):'<div class="empty" style="margin:auto 0;border:0"><b>Noch keine Nachrichten</b>Schreib die erste.</div>';
  if(atBottom)el.scrollTop=el.scrollHeight;
  if(view==='C'&&ms.length){const n=+ms[ms.length-1].t;if(n>(seenTh[thId(thread)]||0)){seenTh[thId(thread)]=n;ls.set('padel-seen-th',JSON.stringify(seenTh))}}
@@ -949,6 +979,12 @@ function renderChat(){
 $('cItems').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;openThread(JSON.parse($('cItems').dataset.ths)[+b.dataset.th])});
 $('cBack').onclick=()=>{thread=null;renderChat()};
 $('cNew').onchange=()=>{const u=$('cNew').value;if(u)openThread({type:'d',id:u})};
+$('cHide').onclick=()=>{if(!thread)return;const ms=threadMsgs(thread);hideTh[thId(thread)]=Math.max(1,ms.length?+ms[ms.length-1].t||0:0);saveTh();thread=null;renderChat();toast('Chat gelöscht. Bei einer neuen Nachricht erscheint er wieder.')};
+async function sysMsg(extra,text){const msg={u:uid,text,t:Date.now(),...extra};if(thread.type==='m')msg.k=thread.id;await db.collection(collOf(thread)).add(msg);return msg}
+$('cLeave').onclick=async()=>{if(!thread||thread.type==='d'||!db||!uid)return;const b=$('cLeave');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Wirklich austreten?';return}
+ try{const msg=await sysMsg({left:true},pname(uid)+' ist ausgetreten.');leftTh[thId(thread)]=msg.t;saveTh();thread=null;renderChat();toast('Ausgetreten. Du bekommst keine Nachrichten mehr aus diesem Chat.')}catch(err){toast('Nicht ausgetreten. Prüfe deine Verbindung.')}};
+$('cInv').onchange=async()=>{const u=$('cInv').value;if(!u||!thread||!db||!uid)return;
+ try{await sysMsg({inv:u},pname(uid)+' hat '+pname(u)+' wieder eingeladen.');toast(pname(u)+' ist wieder eingeladen')}catch(err){toast('Nicht eingeladen. Prüfe deine Verbindung.')}$('cInv').value=''};
 const collOf=th=>th.type==='g'?'chat':th.type==='m'?'mchat':'dm';
 
 async function loadNames(){
@@ -963,7 +999,7 @@ function actAs(id){uid=id||realUid;isCoach=coachCheck();mine=JSON.parse(JSON.str
 function renderTest(){const b=$('testbar');b.hidden=!isOwnerFlag;if(!isOwnerFlag)return;
  b.innerHTML=`<span>Testmodus, nur du siehst das. Handle als:</span><div class="optrow">${TEST.map(t=>`<button type="button" class="th" data-act="${t}" aria-pressed="${uid===t}" title="${esc(pname(t))}">${av(t,pname(t))}</button>`).join('')}<button type="button" class="btn sm ${uid===realUid?'':'line'}" data-act="">Ich, Coach</button></div>`}
 $('testbar').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b)actAs(b.dataset.act)});
-function render(){computeRatings();renderTest();renderCoach();renderCta();renderHero();renderList();renderMatches();renderPlayers();renderChat();$('title').textContent=cfg.title||'GLASHAUS';
+function render(){computeRatings();renderTest();renderCoach();renderCta();renderMine();renderHero();renderList();renderMatches();renderPlayers();renderChat();$('title').textContent=cfg.title||'GLASHAUS';
  $('foot').textContent=(weather&&weather.place?`Wetter für ${weather.place}${weather.source?' von '+weather.source:''}${weather.updated?', Stand '+weather.updated:''}. `:'Noch keine Wetterdaten für Wettswil am Albis. ')+'Profile, Matches, Anmeldungen und Chat sehen alle Eingeladenen.'}
 
 /* ---------- Übungspläne ---------- */
@@ -1451,6 +1487,7 @@ document.addEventListener('click',async e=>{
  const cf=e.target.closest('[data-mconf]');if(cf){openConfirm(cf.dataset.mconf);return}
  const dmb=e.target.closest('[data-dm]');if(dmb){$('vdlg').close();openThread({type:'d',id:dmb.dataset.dm});return}
  const me=e.target.closest('[data-medit]');if(me){openMatch(me.dataset.medit);return}
+ const gt=e.target.closest('[data-goto]');if(gt){setView(gt.dataset.goto);return}
  const mr=e.target.closest('[data-mres]');if(mr){openResult(mr.dataset.mres);return}
  const rm=e.target.closest('[data-mrm]');if(rm){const m=JSON.parse(JSON.stringify(myHosted()));delete m[rm.dataset.mrm];await saveHosted(m,'Match entfernt');return}
  const ic=e.target.closest('[data-ics]');if(ic){saveIcs(ic.dataset.ics,ic.dataset.id);return}
@@ -1538,6 +1575,9 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;
  try{
   if(editing){const {id,...keep}=editing;await db.doc('sessions/'+id).set({...keep,...base,updated:Date.now()})}
   else{const n=+$('fRep').value||1,d0=pd(base.date);for(let i=0;i<n;i++){const d=new Date(d0);d.setDate(d0.getDate()+7*i);await db.collection('sessions').add({...base,date:ymd(d),updated:Date.now()})}}
+  const before=editing&&editing.private&&Array.isArray(editing.invited)?editing.invited:[],fresh=base.invited.filter(u=>!before.includes(u)&&u!==uid),d=pd(base.date),n=editing?1:+$('fRep').value||1;
+  const txt=`Du bist zum Training am ${WDL[d.getDay()]} ${dm(d)} von ${base.start} bis ${base.end}${base.place?' in '+base.place:''} eingeladen${n>1?`, dazu an den ${n-1} folgenden Wochen`:''}. Absagen kannst du unter Training.`;
+  for(const u of fresh){try{await db.collection('dm').add({u:uid,to:u,p:pairKey(uid,u),text:txt,t:Date.now()})}catch(err){}}
   $('dlg').close();toast(editing?'Termin gespeichert':'Termin angelegt');
  }catch(err){toast('Nicht gespeichert. Prüfe deine Verbindung.')}
  $('fSave').disabled=false});
@@ -1554,7 +1594,7 @@ $('compose').addEventListener('submit',async e=>{e.preventDefault();const text=t
 
 function subCoach(){if(!isCoach||coachSub||!db)return;coachSub=true;db.collection('coachdata').onSnapshot(s=>{coachData={};for(const d of s.docs)coachData[d.id]=d.data();renderCoach()},()=>{})}
 /* ---------- Start ---------- */
-try{seenTh=JSON.parse(ls.get('padel-seen-th')||'{}')||{}}catch(e){seenTh={}}seenMatch=+ls.get('padel-seen-m')||0;
+try{seenTh=JSON.parse(ls.get('padel-seen-th')||'{}')||{};hideTh=JSON.parse(ls.get('padel-hide-th')||'{}')||{};leftTh=JSON.parse(ls.get('padel-left-th')||'{}')||{}}catch(e){seenTh={}}seenMatch=+ls.get('padel-seen-m')||0;
 fillSelects();
 {const v=RH[location.hash.slice(1)];if(v)setView(v,true)}
 render();$('hero').innerHTML='<div class="hero"><div class="when">Lädt …</div></div>';
