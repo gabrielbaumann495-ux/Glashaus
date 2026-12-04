@@ -286,10 +286,27 @@ a.btn{text-decoration:none}
 .lvl{display:grid;justify-items:end;gap:4px}
 .lvl b{font:900 22px/1 var(--disp);color:var(--ball);font-variant-numeric:tabular-nums}
 .lvl i{width:44px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--ball) var(--r),var(--s3) var(--r))}
+.rgrid{display:grid;grid-template-columns:auto 1fr 1fr;gap:10px;align-items:center}
+.rgrid .rh{display:grid;text-align:center;font-weight:700;font-size:14px}.rgrid .rh small{color:var(--mute);font-weight:500;font-size:12px}
+.rgrid span{color:var(--mute);font-size:14px;font-weight:500}
+.f .rgrid input{min-height:58px;text-align:center;font:800 28px/1 var(--disp);padding:0}
+.vfoot{padding:18px 22px 22px;display:flex;flex-wrap:wrap;gap:8px}.vfoot .btn{flex:1 1 140px}
+.vfoot #vOut{flex-basis:100%;order:9;background:none;border:0;color:var(--red);font-weight:700;padding:10px;cursor:pointer}
+.cswipe{position:relative;overflow:hidden;border-radius:14px}.cswipe:not(.sw) .cdel{visibility:hidden}
+.cswipe .cdel{position:absolute;inset:0 0 0 auto;width:96px;border:0;background:var(--red);color:#fff;font-weight:700;cursor:pointer}
+.cswipe .citem{position:relative;width:100%;border-radius:0;transition:transform .2s;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.ilist{display:grid;gap:6px;max-height:50dvh;overflow-y:auto}
+.ilist label{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--s2);color:var(--ink);font-weight:600}
+.ilist .av{width:32px;height:32px}.ilist input{margin-left:auto;width:22px;height:22px;min-height:0;accent-color:var(--ball)}
 .mystrip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px calc(-1*max(5vw,16px)) 0;padding:2px max(5vw,16px) 8px;scrollbar-width:none}
 .mystrip::-webkit-scrollbar{display:none}
-.mycard{flex:0 0 min(250px,75%);scroll-snap-align:start;background:var(--s1);border-radius:16px;padding:14px;display:grid;gap:4px;align-content:start;justify-items:start}
-.mycard .d{font:800 22px/1.1 var(--disp)}
+.mycard{flex:0 0 min(260px,78%);scroll-snap-align:start;background:linear-gradient(160deg,var(--s2),var(--s1) 70%);border:1px solid var(--line);border-left:4px solid var(--sky);border-radius:18px;padding:14px 16px;display:grid;gap:4px;align-content:start;justify-items:start}
+.mycard.mt{border-left-color:var(--ball)}.mycard.pend{border-left-color:var(--amber)}
+.mycard .top{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px}
+.mycard .d{font:800 26px/1.05 var(--disp);margin-top:4px}
+.mycard .stack{margin-top:4px}.mycard .stack .av{width:26px;height:26px}
+.mycard .wmini{margin-left:0}
+.myhead{display:flex;align-items:baseline;gap:10px;margin:22px 0 0}.myhead b{font:800 20px/1 var(--disp)}.myhead small{color:var(--mute);font-size:13px}
 .mycard small{color:var(--mute);font-size:13px}
 .mycard .btn{margin-top:6px}
 .sysm{align-self:center;color:var(--mute);font-size:13px;text-align:center}
@@ -401,6 +418,7 @@ a.btn{text-decoration:none}
     <button class="chip" data-f="rechts" aria-pressed="false">Spielt rechts</button>
     <button class="chip" data-f="beide" aria-pressed="false">Beide Seiten</button>
   </div>
+  <input id="pSearch" class="cnew" type="search" placeholder="Spieler suchen" aria-label="Spieler suchen">
   <div class="pgrid" id="pGrid"></div>
 </section>
 
@@ -477,10 +495,19 @@ a.btn{text-decoration:none}
 <!-- Resultat -->
 <dialog id="rdlg"><form class="f" id="rform" method="dialog">
   <h2>Resultat eintragen</h2>
-  <p class="hint" id="rTeams"></p>
-  <label>Sätze, Team A zuerst<input id="rScore" placeholder="6:4 3:6 10:7" autocomplete="off"></label>
-  <p class="hint">Trenne die Sätze mit Leerzeichen. Ein leeres Feld löscht das Resultat.</p>
+  <div class="rgrid" id="rGrid"></div>
+  <p class="hint">Games pro Satz eintragen. Der 3. Satz ist freiwillig, auch als Match-Tiebreak bis 10. Alle Felder leer löscht das Resultat.</p>
   <div class="fbar"><button type="button" class="btn line" id="rCancel">Abbrechen</button><button class="btn" id="rSave">Speichern</button></div>
+</form></dialog>
+
+<!-- Spieler zu einem Match einladen -->
+<dialog id="idlg"><form class="f" id="iform" method="dialog">
+  <h2>Spieler einladen</h2>
+  <p class="hint" id="iWhat"></p>
+  <input id="iSearch" type="search" placeholder="Spieler suchen" aria-label="Spieler suchen">
+  <div class="ilist" id="iList"></div>
+  <p class="hint">Die Eingeladenen bekommen eine Privatnachricht von dir.</p>
+  <div class="fbar"><button type="button" class="btn line" id="iCancel">Abbrechen</button><button class="btn" id="iSave">Einladen</button></div>
 </form></dialog>
 
 <!-- Profil bearbeiten -->
@@ -612,7 +639,7 @@ a.btn{text-decoration:none}
 </form></dialog>
 
 <!-- Profil ansehen -->
-<dialog id="vdlg"><div id="vBody"></div><div style="padding:18px 22px 22px;display:flex;gap:8px;justify-content:flex-end"><button class="btn line danger" id="vOut" hidden>Abmelden</button><button class="btn line" id="vDm" hidden>Nachricht schreiben</button><button class="btn line" id="vEdit" hidden>Bearbeiten</button><button class="btn" id="vClose">Schliessen</button></div></dialog>
+<dialog id="vdlg"><div id="vBody"></div><div class="vfoot"><button class="btn line" id="vDm" hidden>Nachricht schreiben</button><button class="btn line" id="vEdit" hidden>Bearbeiten</button><button class="btn" id="vClose">Schliessen</button><button id="vOut" hidden>Abmelden</button></div></dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -774,10 +801,10 @@ function renderMine(){if(!uid){$('mine').innerHTML='';return}
   if(pend||m.date>=today)items.push({k:(pend?'0':'1')+m.date+m.start,m,pend})}
  items.sort((a,b)=>a.k.localeCompare(b.k));
  const day=d=>(ymd(d)===today?'Heute':WD[d.getDay()])+' '+dm(d);
- const card=x=>{if(x.s){const s=x.s;return `<div class="mycard"><span class="pill sky">Training</span><b class="d">${day(pd(s.date))}</b><span>${esc(s.start)} bis ${esc(s.end)}</span><small>${esc(s.place||'')}</small></div>`}
-  const m=x.m,L=lineup(m.key),n=L.A.length+L.B.length;
-  return `<div class="mycard"><span class="pill ${x.pend?'amber':'ok'}">${x.pend?'Resultat offen':'Match'}</span><b class="d">${day(pd(m.date))}</b><span>${esc(m.start)} bis ${esc(addMin(m.start,m.dur||90))}</span><small>${esc([m.place,n+' von 4 Spielern'].filter(Boolean).join(', '))}</small>${x.pend?(m.host===uid?`<button class="btn sm" data-mres="${esc(m.id)}">Resultat eintragen</button>`:`<small>${esc(pname(m.host))} trägt das Resultat ein.</small>`):`<button class="btn line sm" data-goto="M">Zum Match</button>`}</div>`};
- $('mine').innerHTML=`<div class="sec" style="font-size:18px;margin-top:14px">Deine Termine</div>`+(items.length?`<div class="mystrip">${items.map(card).join('')}</div>`:'<p class="hint">Du bist für kein Training und kein Match eingetragen.</p>')}
+ const card=x=>{if(x.s){const s=x.s,a=attendees(s.id).ins.map(y=>y.u);return `<div class="mycard"><div class="top"><span class="pill sky">Training</span>${wxMini(s.date)}</div><b class="d">${day(pd(s.date))}</b><span>${esc(s.start)} bis ${esc(s.end)}</span><small>${esc(s.place||'')}</small>${a.length?stack(a,5):''}</div>`}
+  const m=x.m,L=lineup(m.key),ps=[...L.A,...L.B].map(y=>y.u),n=ps.length;
+  return `<div class="mycard ${x.pend?'pend':'mt'}"><div class="top"><span class="pill ${x.pend?'amber':'ok'}">${x.pend?'Resultat offen':'Match'}</span>${x.pend?'':wxMini(m.date,m.club)}</div><b class="d">${day(pd(m.date))}</b><span>${esc(m.start)} bis ${esc(addMin(m.start,m.dur||90))}</span><small>${esc([m.place,n+' von 4 Spielern'].filter(Boolean).join(', '))}</small>${n?stack(ps,4):''}${x.pend?(m.host===uid?`<button class="btn sm" data-mres="${esc(m.id)}">Resultat eintragen</button>`:`<small>${esc(pname(m.host))} trägt das Resultat ein.</small>`):`<button class="btn line sm" data-goto="M">Zum Match</button>`}</div>`};
+ $('mine').innerHTML=`<div class="myhead"><b>Deine Termine</b>${items.length?`<small>${items.length===1?'1 Termin':items.length+' Termine'}${items.length>1?', seitlich wischen':''}</small>`:''}</div>`+(items.length?`<div class="mystrip">${items.map(card).join('')}</div>`:'<p class="hint">Du bist für kein Training und kein Match eingetragen.</p>')}
 function renderCta(){
  $('ctaT').innerHTML=(uid&&canWrite&&!profiles[uid])?`<div class="cta">${av(uid)}<p><b>Leg dein Spielerprofil an</b>Wähle deinen Avatar und sag, auf welcher Seite du spielst. So findest du Partner für Matches.</p><button class="btn sm" data-prof="edit">Profil anlegen</button></div>`:(uid&&canWrite&&!(profiles[uid].quiz&&profiles[uid].quiz.a))?`<div class="cta">${av(uid)}<p><b>Lass dich einstufen</b>Sechs kurze Fragen zu deiner Erfahrung ergeben dein Start-Level. Danach passt es sich nach jedem gewerteten Match an.</p><button class="btn sm" data-quiz="1">Einstufung starten</button></div>`:'';
  const mb=$('meBtn');mb.hidden=!uid;if(uid)mb.innerHTML=av(uid)+`<span>${esc(profiles[uid]?pname(uid):'Profil')}</span>`;
@@ -802,6 +829,8 @@ function slotHtml(m,team,p,canJoin){
   return `<button type="button" class="slot ${me?'mine':''}" data-view="${esc(p.u)}" style="cursor:pointer">${av(p.u,pname(p.u))}<span>${esc(nm(p.u))}${sub?`<small>${esc(sub)}</small>`:''}</span></button>`}
  return canJoin?`<button type="button" class="slot open" data-join="${esc(m.key)}" data-team="${team}"><i>+</i><span>Platz frei<small>Hier eintragen</small></span></button>`:`<div class="slot free"><i></i><span>Platz frei</span></div>`}
 
+// Wetter gilt für Wettswil, darum nur bei Matches bis 30 km
+function wxMini(date,club){const c=club&&clubById(club),w=(!c||km(c)<=30)&&date>=today?wxFor(date):null;return w?`<span class="wmini">${wxIcon(+w.code)}${Math.round(+w.tmax)}°, Regen ${Math.round(+w.rain||0)} %</span>`:''}
 function matchHtml(m){
  const L=lineup(m.key),d=pd(m.date),past=isPast(m),cx=m.status==='cancelled';
  const myJ=uid&&joins[uid]&&joins[uid].j&&joins[uid].j[m.key];
@@ -818,13 +847,14 @@ function matchHtml(m){
  if(canJoin&&free===0&&!inLine&&!onWait)acts+=`<button class="btn sm" data-join="${esc(m.key)}" data-team="${L.A.length<=L.B.length?'A':'B'}">Auf die Warteliste</button>`;
  if(isHost&&!cx&&!past&&!conf&&free===0)acts+=`<button class="btn sm" data-mconf="${esc(m.id)}">Bestätigen und Platz reservieren</button>`;
  if(!cx&&uid&&inMatch(m))acts+=`<button class="btn line sm" data-mchat="${esc(m.key)}">Match-Chat</button>`;
+ if(!cx&&!past&&uid&&canWrite&&inMatch(m)&&free>0)acts+=`<button class="btn line sm" data-minv="${esc(m.key)}">Spieler einladen</button>`;
  if(isHost&&!cx&&!past)acts+=`<button class="btn line sm" data-medit="${esc(m.id)}">Bearbeiten</button>`;
  if(!cx&&!past&&uid&&inMatch(m))acts+=`<button class="btn line sm" data-ics="m" data-id="${esc(m.key)}">In Kalender</button>`;
  if(isHost&&!cx&&(past||m.date===today))acts+=`<button class="btn ${m.score?'line':''} sm" data-mres="${esc(m.id)}">${m.score?'Resultat ändern':'Resultat eintragen'}</button>`;
  if(isHost&&cx)acts+=`<button class="btn line sm" data-mrm="${esc(m.id)}">Entfernen</button>`;
  return `<article class="match" style="${cx?'opacity:.55':''}">
   <div class="mhead"><div class="dd">${dm(d)}<small>${m.date===today?'Heute':WD[d.getDay()]}</small></div>
-   <div class="minfo"><b>${esc(m.start)} bis ${esc(addMin(m.start,m.dur||90))}</b><div class="tags">${stPill}<span class="pill mute">${esc(lv)}</span>${m.rated===false?'<span class="pill mute">Freundschaftsspiel</span>':''}</div>
+   <div class="minfo"><b>${esc(m.start)} bis ${esc(addMin(m.start,m.dur||90))}</b><div class="tags">${stPill}<span class="pill mute">${esc(lv)}</span>${m.rated===false?'<span class="pill mute">Freundschaftsspiel</span>':''}${cx?'':wxMini(m.date,m.club)}</div>
    <p>${esc([m.place,m.court?'Court '+m.court:'','Organisiert von '+nm(m.host)].filter(Boolean).join(', '))}${conf&&m.res&&inMatch(m)?`<br>Reservation: ${esc(m.res)}`:''}</p>${m.note?`<p style="color:var(--ink)">${esc(m.note)}</p>`:''}</div>
    ${r&&r.sets.length?`<div class="score" aria-label="Resultat">${r.sets.map(s=>s.join(':')).join(' ')}</div>`:''}</div>
   <div class="mcourt"><div class="half a"><div class="tlab ${r&&r.winner==='A'?'win':''}"><span>Team A</span>${r&&r.winner==='A'?'<span>Sieg</span>':''}</div>${half('A',L.A)}</div><div class="net"></div><div class="half b"><div class="tlab ${r&&r.winner==='B'?'win':''}"><span>Team B</span>${r&&r.winner==='B'?'<span>Sieg</span>':''}</div>${half('B',L.B)}</div></div>
@@ -854,12 +884,13 @@ function allPlayers(){const ids=new Set(Object.keys(profiles));Object.keys(signu
 function renderPlayers(){
  const st=stats();let ps=allPlayers();
  ps.sort((a,b)=>(profiles[b]?1:0)-(profiles[a]?1:0)||(a===uid?-1:b===uid?1:0)||pname(a).localeCompare(pname(b)));
+ const q=$('pSearch').value.trim().toLowerCase();if(q)ps=ps.filter(u=>pname(u).toLowerCase().includes(q));
  const vis=ps.filter(u=>pfilter==='all'||(profiles[u]&&profiles[u].side===pfilter)||(pfilter!=='all'&&pfilter!=='beide'&&profiles[u]&&profiles[u].side==='beide'));
  $('pCount').textContent=`${ps.filter(u=>profiles[u]).length} mit Profil`;
  $('pGrid').innerHTML=vis.length?vis.map(u=>{const p=profiles[u],s=st[u]||{p:0,w:0};
   return `<button class="pcard ${p?'':'ghost'}" data-view="${esc(u)}"><span class="pctop">${av(u,pname(u))}${lvBadge(u)}</span><b>${esc(nm(u))}${u===uid?' <span class="pill ok" style="font-size:11px;padding:1px 8px">Ich</span>':''}</b>
   <p>${p?esc([p.side?'Spielt '+(p.side==='beide'?'beide Seiten':p.side):'',''].filter(Boolean).join(', ')||'Profil ohne Angaben'):'Noch kein Profil'}</p>
-  ${p&&p.shot?`<p>Lieblingsschlag: ${esc(shotName(p.shot))}</p>`:''}${s.p?`<p>${s.p} Matches, ${s.w} Siege</p>`:''}</button>`}).join(''):`<div class="empty" style="grid-column:1/-1"><b>Niemand gefunden</b>Für diesen Filter hat noch niemand eine Seite angegeben.</div>`;
+  ${p&&p.shot?`<p>Lieblingsschlag: ${esc(shotName(p.shot))}</p>`:''}${s.p?`<p>${s.p} Matches, ${s.w} Siege</p>`:''}</button>`}).join(''):`<div class="empty" style="grid-column:1/-1"><b>Niemand gefunden</b>${q?'Kein Name passt zu deiner Suche.':'Für diesen Filter hat noch niemand eine Seite angegeben.'}</div>`;
 }
 function courtSide(side){const L=side==='links'||side==='beide',R=side==='rechts'||side==='beide';
  return `<svg viewBox="0 0 44 30" aria-hidden="true"><rect x="1" y="1" width="42" height="28" rx="3" fill="#0e2a4a" stroke="#f3f4ee55"/><line x1="22" y1="1" x2="22" y2="29" stroke="#f3f4ee" stroke-width="1.5"/><line x1="1" y1="15" x2="22" y2="15" stroke="#f3f4ee55"/><rect x="2" y="2" width="19" height="12" fill="${L?'#e2ff2e':'none'}" opacity=".85"/><rect x="2" y="16" width="19" height="12" fill="${R?'#e2ff2e':'none'}" opacity=".85"/></svg>`}
@@ -961,7 +992,7 @@ function renderChat(){
  $('unread').hidden=!total;$('unread').textContent=total;
  $('cList').hidden=!!thread;$('cThread').hidden=!thread;
  if(!thread){
-  $('cItems').innerHTML=ths.map((th,i)=>`<button class="citem" data-th="${i}">${th.type==='d'?av(th.id):th.type==='m'?'<span class="cic">VS</span>':'<span class="cic">ALLE</span>'}<span><b>${esc(th.title)}</b><small>${esc(th.sub)}</small></span>${th.unread?`<span class="n">${th.unread}</span>`:''}</button>`).join('');
+  $('cItems').innerHTML=ths.map((th,i)=>`<div class="cswipe"><button class="cdel" data-hide="${i}" tabindex="-1">Löschen</button><button class="citem" data-th="${i}">${th.type==='d'?av(th.id):th.type==='m'?'<span class="cic">VS</span>':'<span class="cic">ALLE</span>'}<span><b>${esc(th.title)}</b><small>${esc(th.sub)}</small></span>${th.unread?`<span class="n">${th.unread}</span>`:''}</button></div>`).join('');
   $('cItems').dataset.ths=JSON.stringify(ths.map(t=>({type:t.type,id:t.id,title:t.title})));
   const ps=allPlayers().filter(u=>u!==uid&&profiles[u]);$('cNew').innerHTML='<option value="">Privat schreiben an …</option>'+ps.map(u=>`<option value="${esc(u)}">${esc(pname(u))}</option>`).join('');$('cNew').hidden=!uid||!ps.length;
   return}
@@ -976,10 +1007,20 @@ function renderChat(){
  if(atBottom)el.scrollTop=el.scrollHeight;
  if(view==='C'&&ms.length){const n=+ms[ms.length-1].t;if(n>(seenTh[thId(thread)]||0)){seenTh[thId(thread)]=n;ls.set('padel-seen-th',JSON.stringify(seenTh))}}
 }
-$('cItems').addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;openThread(JSON.parse($('cItems').dataset.ths)[+b.dataset.th])});
+$('cItems').addEventListener('click',e=>{const h=e.target.closest('[data-hide]');if(h){hideThread(JSON.parse($('cItems').dataset.ths)[+h.dataset.hide]);return}
+ const b=e.target.closest('[data-th]');if(!b)return;if(Date.now()-(+b.dataset.sw||0)<400)return;if(b.classList.contains('open')){b.classList.remove('open');b.style.transform='';setTimeout(()=>b.parentNode.classList.remove('sw'),200);return}openThread(JSON.parse($('cItems').dataset.ths)[+b.dataset.th])});
 $('cBack').onclick=()=>{thread=null;renderChat()};
 $('cNew').onchange=()=>{const u=$('cNew').value;if(u)openThread({type:'d',id:u})};
-$('cHide').onclick=()=>{if(!thread)return;const ms=threadMsgs(thread);hideTh[thId(thread)]=Math.max(1,ms.length?+ms[ms.length-1].t||0:0);saveTh();thread=null;renderChat();toast('Chat gelöscht. Bei einer neuen Nachricht erscheint er wieder.')};
+function hideThread(th){const ms=threadMsgs(th);hideTh[thId(th)]=Math.max(1,ms.length?+ms[ms.length-1].t||0:0);saveTh();thread=null;renderChat();toast('Chat gelöscht. Bei einer neuen Nachricht erscheint er wieder.')}
+$('cHide').onclick=()=>{if(thread)hideThread(thread)};
+// Nach links wischen zeigt "Löschen"
+let sw=null;
+$('cItems').addEventListener('pointerdown',e=>{const it=e.target.closest('.citem');if(it)sw={it,x:e.clientX,y:e.clientY,dx:0,base:it.classList.contains('open')?-96:0,on:false}});
+addEventListener('pointermove',e=>{if(!sw)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+ if(!sw.on){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy))sw.on=true;else{if(Math.abs(dy)>10)sw=null;return}}
+ sw.dx=dx;sw.it.parentNode.classList.add('sw');sw.it.style.transition='none';sw.it.style.transform=`translateX(${Math.min(0,Math.max(-140,sw.base+dx))}px)`});
+const swEnd=()=>{if(!sw)return;const {it,on,dx,base}=sw;sw=null;it.style.transition='';if(!on)return;const open=base+dx<-48;it.style.transform=open?'translateX(-96px)':'';it.classList.toggle('open',open);if(!open)setTimeout(()=>it.classList.contains('open')||it.parentNode.classList.remove('sw'),200);it.dataset.sw=Date.now()};
+addEventListener('pointerup',swEnd);addEventListener('pointercancel',swEnd);
 async function sysMsg(extra,text){const msg={u:uid,text,t:Date.now(),...extra};if(thread.type==='m')msg.k=thread.id;await db.collection(collOf(thread)).add(msg);return msg}
 $('cLeave').onclick=async()=>{if(!thread||thread.type==='d'||!db||!uid)return;const b=$('cLeave');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Wirklich austreten?';return}
  try{const msg=await sysMsg({left:true},pname(uid)+' ist ausgetreten.');leftTh[thId(thread)]=msg.t;saveTh();thread=null;renderChat();toast('Ausgetreten. Du bekommst keine Nachrichten mehr aus diesem Chat.')}catch(err){toast('Nicht ausgetreten. Prüfe deine Verbindung.')}};
@@ -1454,6 +1495,7 @@ function setView(v,noHash){view=v;for(const k of 'TMLUPCK'){const t=$('tab'+k);i
  if(v==='C'){renderChat();$('msgs').scrollTop=1e9}if(v==='L')renderClubs();if(v==='U')renderTours();if(v==='M')renderMatches();if(v==='K')renderCoach()}
 document.querySelector('.tabbar').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)});
 addEventListener('hashchange',()=>{const v=RH[location.hash.slice(1)];if(v&&v!==view)setView(v,true)});
+$('pSearch').addEventListener('input',renderPlayers);
 $('pFilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;pfilter=b.dataset.f;[...$('pFilter').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderPlayers()});
 
 /* ---------- Aktionen ---------- */
@@ -1487,6 +1529,7 @@ document.addEventListener('click',async e=>{
  const cf=e.target.closest('[data-mconf]');if(cf){openConfirm(cf.dataset.mconf);return}
  const dmb=e.target.closest('[data-dm]');if(dmb){$('vdlg').close();openThread({type:'d',id:dmb.dataset.dm});return}
  const me=e.target.closest('[data-medit]');if(me){openMatch(me.dataset.medit);return}
+ const mi=e.target.closest('[data-minv]');if(mi){openInvite(mi.dataset.minv);return}
  const gt=e.target.closest('[data-goto]');if(gt){setView(gt.dataset.goto);return}
  const mr=e.target.closest('[data-mres]');if(mr){openResult(mr.dataset.mres);return}
  const rm=e.target.closest('[data-mrm]');if(rm){const m=JSON.parse(JSON.stringify(myHosted()));delete m[rm.dataset.mrm];await saveHosted(m,'Match entfernt');return}
@@ -1545,13 +1588,31 @@ $('cform').addEventListener('submit',async e=>{e.preventDefault();const m=JSON.p
  m[cEditing].status='confirmed';m[cEditing].res=$('cResNote').value.trim().slice(0,60);if(await saveHosted(m,'Match bestätigt'))$('cdlg').close()});
 let rEditing=null;
 function openResult(id){rEditing=id;const m=myHosted()[id];if(!m)return;const L=lineup(uid+'~'+id);
- $('rTeams').textContent=`Team A: ${L.A.map(x=>nm(x.u)).join(' und ')||'offen'}. Team B: ${L.B.map(x=>nm(x.u)).join(' und ')||'offen'}.`;
- $('rScore').value=m.score||'';$('rdlg').showModal()}
+ const sets=parseScore(m.score).sets,inp=(i,t)=>`<input type="number" inputmode="numeric" min="0" max="99" data-rs="${i}${t}" value="${sets[i]?sets[i][t==='a'?0:1]:''}" aria-label="${i+1}. Satz, Team ${t.toUpperCase()}">`;
+ $('rGrid').innerHTML=`<span></span><div class="rh">Team A<small>${esc(L.A.map(x=>nm(x.u)).join(', ')||'offen')}</small></div><div class="rh">Team B<small>${esc(L.B.map(x=>nm(x.u)).join(', ')||'offen')}</small></div>`+[0,1,2].map(i=>`<span>${i+1}. Satz</span>${inp(i,'a')}${inp(i,'b')}`).join('');
+ $('rdlg').showModal()}
 $('rCancel').onclick=()=>$('rdlg').close();
-$('rform').addEventListener('submit',async e=>{e.preventDefault();if(!rEditing)return;const v=$('rScore').value.trim();
- if(v&&!parseScore(v).sets.length){toast('Schreib die Sätze so: 6:4 3:6 10:7');return}
+$('rform').addEventListener('submit',async e=>{e.preventDefault();if(!rEditing)return;const g=k=>$('rGrid').querySelector(`[data-rs="${k}"]`).value.trim(),sets=[];
+ for(const i of [0,1,2]){const a=g(i+'a'),b=g(i+'b');if(a===''&&b==='')continue;if(a===''||b===''){toast(`Im ${i+1}. Satz fehlt eine Zahl.`);return}sets.push(a+':'+b)}
+ const v=sets.join(' ');
  const m=JSON.parse(JSON.stringify(myHosted()));if(!m[rEditing])return;m[rEditing].score=parseScore(v).sets.map(s=>s.join(':')).join(' ');
  if(await saveHosted(m,v?'Resultat gespeichert':'Resultat gelöscht'))$('rdlg').close()});
+
+/* Spieler zu einem Match einladen */
+let iKey=null;
+const mWhen=m=>`${WDL[pd(m.date).getDay()]} ${dm(pd(m.date))} um ${m.start}${m.place?' in '+m.place:''}`;
+function openInvite(key){const m=matchByKey(key);if(!m)return;iKey=key;const L=lineup(key),inn=new Set([m.host,...[...L.A,...L.B,...L.wait].map(x=>x.u)]);
+ $('iWhat').textContent='Match am '+mWhen(m)+'.';$('iSearch').value='';
+ $('iList').innerHTML=allPlayers().filter(u=>profiles[u]&&!inn.has(u)).sort((a,b)=>pname(a).localeCompare(pname(b))).map(u=>`<label data-n="${esc(pname(u).toLowerCase())}">${av(u)}${esc(pname(u))}${lvShort(u)?` <small class="hint">${lvShort(u)}</small>`:''}<input type="checkbox" data-iu="${esc(u)}"></label>`).join('')||'<p class="hint">Alle Spieler sind schon dabei.</p>';
+ $('idlg').showModal()}
+$('iSearch').addEventListener('input',()=>{const q=$('iSearch').value.trim().toLowerCase();for(const l of $('iList').querySelectorAll('label'))l.hidden=!!q&&!l.dataset.n.includes(q)});
+$('iCancel').onclick=()=>$('idlg').close();
+$('iform').addEventListener('submit',async e=>{e.preventDefault();const m=matchByKey(iKey),us=[...$('iList').querySelectorAll('[data-iu]:checked')].map(x=>x.dataset.iu);
+ if(!m||!db||!uid)return;if(!us.length){toast('Wähle mindestens einen Spieler aus.');return}
+ const L=lineup(iKey),free=4-L.A.length-L.B.length,text=`${pname(uid)} lädt dich zu einem Match ein: ${mWhen(m)}. ${free===1?'Es hat noch 1 Platz':'Es hat noch '+free+' Plätze'}, eintragen kannst du dich unter Matches.`;
+ $('iSave').disabled=true;let ok=0;
+ for(const u of us){try{await db.collection('dm').add({u:uid,to:u,p:pairKey(uid,u),text,t:Date.now()});ok++}catch(err){}}
+ $('iSave').disabled=false;if(ok){$('idlg').close();toast(ok===1?'Einladung verschickt':ok+' Einladungen verschickt')}else toast('Nicht verschickt. Prüfe deine Verbindung.')});
 
 /* Training-Dialog (Coach) */
 let editing=null;
