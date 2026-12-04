@@ -373,7 +373,7 @@ a.btn{text-decoration:none}
   <div class="sec" style="margin-top:14px">Clubs <small>Bewerten, Fotos, Matches auswärts</small><span class="sp"></span><button class="btn sm" id="addClub">Club hinzufügen</button></div>
   <div id="subClubs">
    <input id="clSearch" class="cnew" type="search" placeholder="Club oder Ort suchen" aria-label="Club suchen">
-   <div class="chips" id="clFilter"><button class="chip" data-cf="all" aria-pressed="true">Alle</button><button class="chip" data-cf="in" aria-pressed="false">Halle</button><button class="chip" data-cf="near" aria-pressed="false">Bis 30 km</button><button class="chip" data-cf="rated" aria-pressed="false">Bewertet</button><button class="chip" data-cf="own" aria-pressed="false">Selbst erfasst</button></div>
+   <div class="chips" id="clFilter"><button class="chip" data-cf="all" aria-pressed="true">Alle</button><button class="chip" data-cf="near" aria-pressed="false">In der Nähe</button><button class="chip" data-cf="comm" aria-pressed="false">Clubs der Community</button></div>
    <div id="clList"></div>
   </div>
 </section>
@@ -544,12 +544,15 @@ a.btn{text-decoration:none}
 <!-- Eigener Club -->
 <dialog id="xdlg"><form class="f" id="xform" method="dialog">
   <h2 id="xTitle">Club hinzufügen</h2>
+  <label>Club<select id="xPick"></select></label>
+  <fieldset id="xFields" style="border:0;padding:0;margin:0;min-width:0;display:grid;gap:12px">
   <label>Name<input id="xName" maxlength="60" placeholder="Padel Club Barcelona"></label>
   <div class="g2"><label>Ort<input id="xOrt" maxlength="40" placeholder="Barcelona"></label><label>Land<input id="xLand" maxlength="30" value="Schweiz"></label></div>
   <div class="g2"><label>Courts<input id="xCourts" maxlength="20" placeholder="6"></label><label>Art<select id="xIo"><option value="I">Halle</option><option value="O">Draussen</option><option value="IO">Halle und draussen</option></select></label></div>
   <label>Website<input id="xUrl" type="url" placeholder="https://..."></label>
   <label>Koordinaten für die Distanz<input id="xGeo" placeholder="41.3874, 2.1686"></label>
   <p class="hint">Freiwillig. In Google Maps auf den Ort tippen und die Zahlen kopieren, oder den Link aus der Adresszeile einfügen.</p>
+  </fieldset>
   <div class="fbar"><button type="button" class="btn line danger" id="xDel" hidden>Löschen</button><button type="button" class="btn line" id="xCancel">Abbrechen</button><button class="btn" id="xSave">Speichern</button></div>
 </form></dialog>
 <dialog id="phdlg" class="phdlg"><img id="phBig" alt="Foto gross"></dialog>
@@ -1223,7 +1226,8 @@ const CLUBS=[["aarsports-birrhard","Aarsports Birrhard","Birrhard","AG","https:/
 const HOME=[47.343,8.472],OWN='tpc-wettswil';
 function km(c){if(c.lat==null||c.lon==null)return NaN;const R=6371,r=x=>x*Math.PI/180,dl=r(c.lat-HOME[0]),dn=r(c.lon-HOME[1]),a=Math.sin(dl/2)**2+Math.cos(r(HOME[0]))*Math.cos(r(c.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(a))}
 let extC={};
-function allClubs(){const out=[...CLUBS];for(const [u,doc] of Object.entries(extC)){const m=doc&&doc.c;if(!m||typeof m!=='object')continue;for(const [id,x] of Object.entries(m)){if(!x||typeof x.name!=='string')continue;out.push({id,name:x.name.slice(0,60),ort:String(x.ort||'').slice(0,40),kt:String(x.land||'').slice(0,30),url:/^https:\/\//.test(x.url||'')?x.url:'',courts:String(x.courts||'').slice(0,20),io:['I','O','IO'].includes(x.io)?x.io:'O',lat:isFinite(+x.lat)&&x.lat!==null&&x.lat!==''?+x.lat:null,lon:isFinite(+x.lon)&&x.lon!==null&&x.lon!==''?+x.lon:null,by:u,custom:true})}}return out}
+const KNOWN=new Set(CLUBS.map(c=>c.id));
+function allClubs(){const out=[],comm={};for(const [u,doc] of Object.entries(extC)){const m=doc&&doc.c;if(!m||typeof m!=='object')continue;for(const [id,x] of Object.entries(m)){if(!x||typeof x!=='object')continue;if(KNOWN.has(id)){if(!comm[id]||u===uid)comm[id]=u;continue}if(typeof x.name!=='string')continue;out.push({id,name:x.name.slice(0,60),ort:String(x.ort||'').slice(0,40),kt:String(x.land||'').slice(0,30),url:/^https:\/\//.test(x.url||'')?x.url:'',courts:String(x.courts||'').slice(0,20),io:['I','O','IO'].includes(x.io)?x.io:'O',lat:isFinite(+x.lat)&&x.lat!==null&&x.lat!==''?+x.lat:null,lon:isFinite(+x.lon)&&x.lon!==null&&x.lon!==''?+x.lon:null,by:u,custom:true,comm:true})}}return [...CLUBS.map(c=>comm[c.id]?{...c,by:comm[c.id],comm:true}:c),...out]}
 const clubById=id=>allClubs().find(c=>c.id===id);
 const kmTxt=c=>isFinite(km(c))?Math.round(km(c))+' km':'';
 const byKm=(a,b)=>(isFinite(km(a))?km(a):1e9)-(isFinite(km(b))?km(b):1e9);
@@ -1235,20 +1239,20 @@ function clubStats(id){const list=[];for(const [u,doc] of Object.entries(clubR))
  return{list:list.sort((a,b)=>b.t-a.t),avg:list.length?list.reduce((t,x)=>t+x.avg,0)/list.length:0,per}}
 const isWinter=()=>[10,11,0,1,2].includes(new Date().getMonth());
 const indoor=c=>c.io.includes('I');
-function clubRow(c){const s=clubStats(c.id);return `<button class="clrow" data-club="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc([c.ort,c.kt,kmTxt(c)].filter(Boolean).join(', '))}${c.courts?', '+esc(c.courts):''} ${/^\d+$/.test(c.courts)?(c.courts==='1'?'Court':'Courts'):''}</small></span><span class="clr">${c.custom?'<span class="pill mute">Selbst erfasst</span>':''}${photosOf(c.id).length?`<span class="pill mute">${photosOf(c.id).length} Fotos</span>`:''}${c.io==='I'?'<span class="pill sky">Innen</span>':c.io==='O'?'<span class="pill mute">Aussen</span>':'<span class="pill sky">Innen und aussen</span>'}${s.list.length?`<span>${stars(s.avg)} <small>${s.list.length}</small></span>`:''}</span></button>`}
+function clubRow(c){const s=clubStats(c.id);return `<button class="clrow" data-club="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc([c.ort,c.kt,kmTxt(c)].filter(Boolean).join(', '))}${c.courts?', '+esc(c.courts):''} ${/^\d+$/.test(c.courts)?(c.courts==='1'?'Court':'Courts'):''}</small></span><span class="clr">${c.comm?'<span class="pill mute">Community</span>':''}${photosOf(c.id).length?`<span class="pill mute">${photosOf(c.id).length} Fotos</span>`:''}${c.io==='I'?'<span class="pill sky">Innen</span>':c.io==='O'?'<span class="pill mute">Aussen</span>':'<span class="pill sky">Innen und aussen</span>'}${s.list.length?`<span>${stars(s.avg)} <small>${s.list.length}</small></span>`:''}</span></button>`}
 function renderClubs(){
  let list=allClubs().filter(c=>c.id!==OWN);const q=clQuery.trim().toLowerCase();
+ const near=c=>km(c)<=30;list=list.filter(clFilter==='near'?near:clFilter==='comm'?c=>c.comm:c=>c.comm||near(c));
  if(q)list=list.filter(c=>(c.name+' '+c.ort+' '+c.kt).toLowerCase().includes(q));
- if(clFilter==='in')list=list.filter(indoor);if(clFilter==='near')list=list.filter(c=>km(c)<=30);if(clFilter==='rated')list=list.filter(c=>clubStats(c.id).list.length);if(clFilter==='own')list=list.filter(c=>c.custom);
  list.sort(byKm);
  let h='';
  if(isWinter()&&!q&&clFilter==='all'){const w=allClubs().filter(c=>c.id!==OWN&&indoor(c)&&isFinite(km(c))).sort(byKm).slice(0,4);
   h+=`<div class="winter"><b>Winter: drinnen spielen in der Nähe</b><p class="hint">Die Plätze am TCW sind draussen. Diese Hallen sind am nächsten. Freie Zeiten siehst du auf der Website des Clubs.</p>${w.map(c=>`<div class="wrow">${clubRow(c)}<div class="mfoot">${c.url?`<a class="btn line sm" href="${esc(c.url)}" target="_blank" rel="noopener">Freie Zeiten prüfen</a>`:''}<button class="btn sm" data-clmatch="${esc(c.id)}">Match hier planen</button></div></div>`).join('')}</div>`}
- h+=`<div class="sec" style="font-size:18px">Alle Clubs <small>${list.length} von ${allClubs().length-1}, sortiert nach Distanz</small></div>`+list.map(clubRow).join('')+`<p class="hint" style="margin-top:12px">Quelle: Mitgliedsclubs von Swiss Tennis Padel, dazu selbst erfasste Clubs. Distanzen sind Luftlinie ab Wettswil.</p>`;
+ h+=`<div class="sec" style="font-size:18px">${clFilter==='near'?'In der Nähe':clFilter==='comm'?'Clubs der Community':'Alle'} <small>${list.length} Clubs, sortiert nach Distanz</small></div>`+(list.length?list.map(clubRow).join(''):`<div class="empty"><b>Keine Clubs</b>${clFilter==='comm'&&!q?'Trag mit "Club hinzufügen" den ersten Club ein.':'Versuch einen anderen Suchbegriff.'}</div>`)+`<p class="hint" style="margin-top:12px">In der Nähe: bis 30 km Luftlinie ab Wettswil. Clubs der Community tragen Spieler selbst ein.</p>`;
  $('clList').innerHTML=h}
 function openClub(id){const c=clubById(id);if(!c)return;clOpen=id;const mine=uid&&clubR[uid]&&clubR[uid].r&&clubR[uid].r[id]||{};clDraft={...(mine.c||{})};$('clNote').value=mine.note||'';renderClubDlg();$('cldlg').showModal();$('cldlg').scrollTop=0}
 function renderClubDlg(){const c=clubById(clOpen),s=clubStats(clOpen);
- $('clHead').innerHTML=`<h2>${esc(c.name)}</h2><p class="hint">${esc([c.ort,c.kt,isFinite(km(c))?kmTxt(c)+' Luftlinie':'',c.courts?c.courts+(/^\d+$/.test(c.courts)?' Courts':''):'',c.io==='I'?'innen':c.io==='O'?'aussen':'innen und aussen'].filter(Boolean).join(', '))}</p><div class="mfoot">${c.url?`<a class="btn line sm" href="${esc(c.url)}" target="_blank" rel="noopener">Website und Buchung</a>`:''}${c.custom&&(c.by===uid||isCoach)?`<button class="btn line sm" data-xedit="${esc(c.id)}">Bearbeiten</button>`:''}</div>`;
+ $('clHead').innerHTML=`<h2>${esc(c.name)}</h2><p class="hint">${esc([c.ort,c.kt,isFinite(km(c))?kmTxt(c)+' Luftlinie':'',c.courts?c.courts+(/^\d+$/.test(c.courts)?' Courts':''):'',c.io==='I'?'innen':c.io==='O'?'aussen':'innen und aussen'].filter(Boolean).join(', '))}</p><div class="mfoot">${c.url?`<a class="btn line sm" href="${esc(c.url)}" target="_blank" rel="noopener">Website und Buchung</a>`:''}${c.comm&&(c.by===uid||isCoach)?`<button class="btn line sm" data-xedit="${esc(c.id)}">Bearbeiten</button>`:''}</div>`;
  renderGallery();
  $('clSum').innerHTML=s.list.length?`<div class="clsum"><div><b class="lvbig">${s.avg.toFixed(1)}</b>${stars(s.avg,false)}<span class="hint">${s.list.length} Bewertung${s.list.length>1?'en':''}</span></div><div class="bars">${CRIT.map(([k,n])=>`<div><span>${n}</span><div class="relbar"><i style="width:${s.per[k]/5*100}%"></i></div><b>${s.per[k]?s.per[k].toFixed(1):''}</b></div>`).join('')}</div></div>`+s.list.filter(x=>x.note).map(x=>`<div class="rvpl">${av(x.u)}<div><b>${esc(nm(x.u))}</b> ${stars(x.avg)}<p>${esc(x.note)}</p></div></div>`).join(''):'<p class="hint">Noch keine Bewertungen. Sei die erste Person.</p>';
  $('clCrit').innerHTML=CRIT.map(([k,n])=>`<div class="crit"><span>${n}</span><div class="starin">${[1,2,3,4,5].map(v=>`<button type="button" data-crit="${k}" data-v="${v}" aria-label="${n} ${v} von 5" class="${(+clDraft[k]||0)>=v?'on':''}">★</button>`).join('')}</div></div>`).join('');
@@ -1282,12 +1286,19 @@ $('phdlg').addEventListener('click',()=>$('phdlg').close());
 /* Eigene Clubs erfassen */
 let xEditing=null;
 function parseGeo(t){const m=String(t||'').match(/@?(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);return m?{lat:+m[1],lon:+m[2]}:null}
-function openXClub(id){const c=id?clubById(id):null;xEditing=c&&c.custom?c:null;
- $('xTitle').textContent=xEditing?'Club bearbeiten':'Club hinzufügen';$('xName').value=c?c.name:'';$('xOrt').value=c?c.ort:'';$('xLand').value=c?c.kt:'Schweiz';$('xUrl').value=c?c.url:'';$('xCourts').value=c?c.courts:'';$('xIo').value=c?c.io:'I';$('xGeo').value=c&&c.lat!=null?c.lat+', '+c.lon:'';
+function fillX(c){$('xName').value=c?c.name:'';$('xOrt').value=c?c.ort:'';$('xLand').value=!c?'Schweiz':c.custom?c.kt:c.kt==='LI'?'Liechtenstein':c.kt+', Schweiz';$('xUrl').value=c?c.url:'';$('xCourts').value=c?c.courts:'';$('xIo').value=c?c.io:'I';$('xGeo').value=c&&c.lat!=null?c.lat+', '+c.lon:'';$('xFields').disabled=$('xPick').value!=='other'}
+function openXClub(id){const c=id?clubById(id):null;xEditing=c&&c.comm?c:null;
+ $('xTitle').textContent=xEditing?'Club bearbeiten':'Club hinzufügen';
+ $('xPick').innerHTML='<option value="">Club aus der Liste wählen</option>'+CLUBS.filter(k=>k.id!==OWN).sort((a,b)=>a.name.localeCompare(b.name,'de')).map(k=>`<option value="${esc(k.id)}">${esc(k.name+', '+k.ort)}</option>`).join('')+'<option value="other">Anderer Club, selbst eintragen</option>';
+ $('xPick').value=c?(c.custom?'other':c.id):'';$('xPick').disabled=!!xEditing;fillX(c);
  $('xDel').hidden=!xEditing;$('xDel').dataset.c='';$('xDel').textContent='Löschen';$('xdlg').showModal()}
 $('addClub').onclick=()=>openXClub();
+$('xPick').addEventListener('change',()=>{const v=$('xPick').value;fillX(v&&v!=='other'?clubById(v):null)});
 $('xCancel').onclick=()=>$('xdlg').close();
-$('xform').addEventListener('submit',async e=>{e.preventDefault();if(!db||!uid)return;const name=$('xName').value.trim();if(!name){toast('Gib einen Namen ein.');return}
+$('xform').addEventListener('submit',async e=>{e.preventDefault();if(!db||!uid)return;const pick=$('xPick').value;if(!pick){toast('Wähle einen Club aus.');return}
+ if(pick!=='other'){if(xEditing){$('xdlg').close();return}const m=JSON.parse(JSON.stringify((extC[uid]&&extC[uid].c)||{}));m[pick]={t:Date.now()};
+  try{await db.doc('extclubs/'+uid).set({c:m});extC[uid]={c:m};$('xdlg').close();renderClubs();toast('Club zur Community hinzugefügt');openClub(pick)}catch(err){toast('Nicht gespeichert. Prüfe deine Verbindung.')}return}
+ const name=$('xName').value.trim();if(!name){toast('Gib einen Namen ein.');return}
  const geo=parseGeo($('xGeo').value);if($('xGeo').value.trim()&&!geo){toast('Koordinaten nicht erkannt. Beispiel: 41.3874, 2.1686');return}
  const url=$('xUrl').value.trim();if(url&&!/^https:\/\//.test(url)){toast('Die Website muss mit https:// beginnen.');return}
  const owner=xEditing?xEditing.by:uid,id=xEditing?xEditing.id:'x-'+Date.now().toString(36);
@@ -1296,7 +1307,7 @@ $('xform').addEventListener('submit',async e=>{e.preventDefault();if(!db||!uid)r
  try{await db.doc('extclubs/'+owner).set({c:m});extC[owner]={c:m};$('xdlg').close();renderClubs();toast(xEditing?'Club gespeichert':'Club hinzugefügt');if(!xEditing)openClub(id)}catch(err){toast('Nicht gespeichert. Prüfe deine Verbindung.')}});
 $('xDel').onclick=async()=>{if(!xEditing)return;if($('xDel').dataset.c!=='1'){$('xDel').dataset.c='1';$('xDel').textContent='Wirklich löschen?';return}
  const owner=xEditing.by,m=JSON.parse(JSON.stringify((extC[owner]&&extC[owner].c)||{}));delete m[xEditing.id];
- try{await db.doc('extclubs/'+owner).set({c:m});extC[owner]={c:m};$('xdlg').close();renderClubs();toast('Club gelöscht')}catch(err){toast('Nicht gelöscht.')}};
+ try{await db.doc('extclubs/'+owner).set({c:m});extC[owner]={c:m};$('xdlg').close();renderClubs();toast(xEditing.custom?'Club gelöscht':'Aus der Community entfernt')}catch(err){toast('Nicht gelöscht.')}};
 $('clList').addEventListener('click',e=>{const m=e.target.closest('[data-clmatch]');if(m){openMatch(null,{club:m.dataset.clmatch});return}const b=e.target.closest('[data-club]');if(b)openClub(b.dataset.club)});
 
 /* ---------- Fortschritt ---------- */
