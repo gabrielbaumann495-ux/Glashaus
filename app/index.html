@@ -968,6 +968,12 @@ $('pform').addEventListener('submit',async e=>{e.preventDefault();if(!db||!uid)r
 let mchat=[],dms=[],thread=null,seenTh={},hideTh={},leftTh={};
 // shortcut: gelöschte Chats merkt sich nur dieses Gerät, für alle Geräte bräuchte es eine eigene Tabelle
 const saveTh=()=>{ls.set('padel-hide-th',JSON.stringify(hideTh));ls.set('padel-left-th',JSON.stringify(leftTh))};
+// Gelöschte Chats liegen zusätzlich in prefs/<eigene ID>, das nur man selbst lesen kann. So gelten sie auf Handy und Computer.
+const savePrefs=()=>{if(db&&uid)db.doc('prefs/'+uid).set({hide:hideTh}).catch(()=>{})};
+function syncPrefs(d){const r=(d.exists&&d.data()&&d.data().hide)||{};let ch=false,up=false;
+ for(const [k,v] of Object.entries(r))if(+v>(+hideTh[k]||0)){hideTh[k]=+v;ch=true}
+ for(const [k,v] of Object.entries(hideTh))if(+v>(+r[k]||0))up=true;
+ if(ch){saveTh();renderChat()}if(up)savePrefs()}
 // Austritt und Wiedereinladung stehen als Nachricht im Chat. Die lokale Kopie hält den Austritt, wenn die Nachricht aus den geladenen fällt.
 function leftAt(th,u){let left=u===uid?+leftTh[thId(th)]||0:0,inv=0;for(const m of threadMsgs(th)){if(m.u===u&&m.left)left=Math.max(left,+m.t||0);if(m.inv===u)inv=Math.max(inv,+m.t||0)}return left>inv?left:0}
 const visMsgs=th=>{const h=+hideTh[thId(th)]||0;return threadMsgs(th).filter(m=>+m.t>h)};
@@ -1011,7 +1017,7 @@ $('cItems').addEventListener('click',e=>{const h=e.target.closest('[data-hide]')
  const b=e.target.closest('[data-th]');if(!b)return;if(Date.now()-(+b.dataset.sw||0)<400)return;if(b.classList.contains('open')){b.classList.remove('open');b.style.transform='';setTimeout(()=>b.parentNode.classList.remove('sw'),200);return}openThread(JSON.parse($('cItems').dataset.ths)[+b.dataset.th])});
 $('cBack').onclick=()=>{thread=null;renderChat()};
 $('cNew').onchange=()=>{const u=$('cNew').value;if(u)openThread({type:'d',id:u})};
-function hideThread(th){const ms=threadMsgs(th);hideTh[thId(th)]=Math.max(1,ms.length?+ms[ms.length-1].t||0:0);saveTh();thread=null;renderChat();toast('Chat gelöscht. Bei einer neuen Nachricht erscheint er wieder.')}
+function hideThread(th){const ms=threadMsgs(th);hideTh[thId(th)]=Math.max(1,ms.length?+ms[ms.length-1].t||0:0);saveTh();savePrefs();thread=null;renderChat();toast('Chat gelöscht. Bei einer neuen Nachricht erscheint er wieder.')}
 $('cHide').onclick=()=>{if(thread)hideThread(thread)};
 // Nach links wischen zeigt "Löschen"
 let sw=null;
@@ -1686,6 +1692,7 @@ render();$('hero').innerHTML='<div class="hero"><div class="when">Lädt …</div
  db.collection('amer').onSnapshot(s=>{amer={};for(const d of s.docs)amer[d.id]=d.data();if(view==='M')renderAmerList();if(amOpen&&$('amdlg').open)renderAmer()},()=>{});
  db.doc('tournaments/list').onSnapshot(d=>{tours=d.exists?d.data():null;if(view==='U')renderTours()},()=>{});
  db.doc('config/levels').onSnapshot(d=>{coachLv=(d.exists&&d.data().set)||{};render()},()=>{});
+ if(uid)db.doc('prefs/'+uid).onSnapshot(syncPrefs,()=>{});
  loadNames();
 })();
 }
