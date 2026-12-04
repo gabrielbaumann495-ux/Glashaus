@@ -104,7 +104,10 @@
       <button>Beitreten</button>
       <button type="button" class="link" data-go="out">Mit anderem Konto anmelden</button>`,
       async (f, m) => {
-        const { data, error } = await sb.rpc('redeem_invite', { code: val(f, 'code').trim(), claim: val(f, 'claim') || null });
+        const args = { code: val(f, 'code').trim(), claim: val(f, 'claim') || null };
+        let { data, error } = await sb.rpc('redeem_invite', args);
+        if (error && /not_signed_in/.test(error.message)) { await sb.auth.refreshSession(); ({ data, error } = await sb.rpc('redeem_invite', args)); }
+        if (error && /not_signed_in/.test(error.message)) { await sb.auth.signOut(); loginScreen(resolve); throw new Error('Deine Anmeldung ist abgelaufen. Melde dich bitte noch einmal an.'); }
         if (error) throw new Error(/invalid_code/.test(error.message) ? 'Der Einladungscode stimmt nicht.' : /claim/.test(error.message) ? 'Dieses Profil gehört schon jemandem. Frag den Coach.' : error.message);
         await afterLogin(resolve);
       });
