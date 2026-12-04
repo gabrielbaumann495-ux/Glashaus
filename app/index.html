@@ -874,8 +874,10 @@ function matchHtml(m){
 function renderMatches(){
  const all=allMatches();
  // Komplett und bestätigt: nur noch über "Deine Termine" erreichbar
- const up=all.filter(m=>!isPast(m)&&!(m.status==='confirmed'&&lineup(m.key).A.length+lineup(m.key).B.length===4)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
- const past=all.filter(m=>isPast(m)&&m.status!=='cancelled').sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)).slice(0,8);
+ // Gespielt heisst: heute, und das Match ist vorbei oder hat ein Resultat. Ab dem Folgetag verschwindet es hier.
+ const played=m=>m.date===today&&(!!m.score||Date.now()>matchTime(m)+(+m.dur||90)*6e4);
+ const up=all.filter(m=>!isPast(m)&&!played(m)&&!(m.status==='confirmed'&&lineup(m.key).A.length+lineup(m.key).B.length===4)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+ const past=all.filter(m=>played(m)&&m.status!=='cancelled').sort((a,b)=>b.start.localeCompare(a.start));
  $('newMatch').hidden=!uid||!canWrite;
  {const url=/^https:\/\//.test(cfg.resUrl||'')?cfg.resUrl:'';$('mResInfo').innerHTML=`<div class="note resinfo"><span><b>Court selbst reservieren.</b> Matches bucht ihr selbst im TCW-Reservationssystem mit eurem Mitglieder-Login. Wenn das Match voll ist, reserviert der Organisator und tippt danach auf "Bestätigen".</span>${url?`<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">Zur TCW-Reservation</a>`:''}</div>`}
  $('mCount').textContent=up.filter(m=>m.status!=='cancelled').length?`${up.filter(m=>m.status!=='cancelled').length} geplant`:'';
