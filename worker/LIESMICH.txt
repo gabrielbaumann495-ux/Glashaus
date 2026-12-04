@@ -1,0 +1,22 @@
+GLASHAUS Worker
+
+Secrets (Cloudflare > Workers > glashaus-jobs > Settings > Variables and Secrets, alle als "Secret"):
+  SUPABASE_URL          https://DEIN-PROJEKT.supabase.co
+  SUPABASE_SERVICE_KEY  service_role key aus Supabase (Project Settings > API). Geheim!
+  ANTHROPIC_API_KEY     Schlüssel aus console.anthropic.com
+  BREVO_API_KEY         API-Schlüssel aus Brevo (SMTP & API > API Keys)
+  REPORT_TO             deine Mail-Adresse für den Wochenbericht
+  REPORT_FROM           in Brevo bestätigte Absender-Adresse
+  RUN_KEY               ein selbst gewähltes langes Wort, zum Beispiel aus dem Passwort-Manager
+  ALLOWED_ORIGIN        Adresse der App, zum Beispiel https://padel-glashaus.pages.dev
+
+Bindings (Settings > Bindings), freiwillig:
+  R2 bucket "glashaus-backup" mit dem Namen BACKUP  (Sicherung jeden Sonntag, 12 Wochen)
+
+Cron Triggers (Settings > Triggers), genau so eintragen:
+  15 * * * *      jede Stunde: Wetter
+  40 17 * * SUN   Sonntag 18:40 Uhr Winterzeit: Turniere, Wochenbericht, Sicherung
+
+Von Hand starten (im Browser öffnen):
+  https://glashaus-jobs.DEIN-NAME.workers.dev/run?task=all&key=DEIN-RUN-KEY      Wetter, Turniere, Sicherung
+  https://glashaus-jobs.DEIN-NAME.workers.dev/run?task=report&key=DEIN-RUN-KEY   Wochenbericht jetzt schicken
